@@ -10,13 +10,21 @@ const LINE =
 
 // The gate only accepts 1-160 characters of non-blank UTF-8 text on a single
 // line, so refuse to write anything that would fail it instead of submitting
-// an invalid entry.
-if (LINE.length < 1 || LINE.length > 160 || !/\S/.test(LINE)) {
-  throw new Error(`line is ${LINE.length} characters; the gate needs 1-160`);
+// an invalid entry. The check runs before any file is touched, so a bad line
+// can never leave a stale entry.txt behind for the grader to read.
+function assertGate(line: string): void {
+  if (line.length < 1 || line.length > 160) {
+    throw new Error(`line is ${line.length} characters; the gate needs 1-160`);
+  }
+  if (!/\S/.test(line)) {
+    throw new Error("line must not be only white space");
+  }
+  if (/[\r\n]/.test(line)) {
+    throw new Error("line must be a single line");
+  }
 }
-if (LINE.includes("\n")) {
-  throw new Error("line must be a single line");
-}
+
+assertGate(LINE);
 
 const outDir = process.env.MAKEFUN_OUTPUT_DIR || "/output";
 mkdirSync(outDir, { recursive: true });
